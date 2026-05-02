@@ -1,28 +1,125 @@
-# Angular specific
-/dist/
-/out-tsc/
-/tmp/
-/coverage/
-/e2e/test-output/
-/.angular/
-.angular/
+index.html:
+// Save as index.html
+<!DOCTYPE html>
+<html lang=“tr”>
+<head>
+<meta charset=“UTF-8” />
+<meta name=“viewport” content=“width=device-width, initial-scale=1.0”/>
+<title>Jarvis MVP - HTML Sürümü</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; background:#f5f5f5; }
+#console { height: 320px; background:#fff; border:1px solid #ddd; padding:10px; overflow:auto; }
+#controls { margin-top: 12px; }
+button { padding: 12px 18px; font-size: 16px; margin-right: 8px; }
+.badge { display:inline-block; padding:4px 10px; border-radius:12px; background:#eee; margin-left:6px; }
+#status { font-weight: bold; }
+.log { padding: 4px 0; border-bottom: 1px solid #eee; }
+</style>
+</head>
+<body>
+<h1>Jarvis MVP (HTML sürümü)</h1>
+<div id=“console” aria-live=“polite”></div>
+<div id=“controls”>
+<button id=“btnStart”>Başla</button>
+<button id=“btnStop” disabled>Durdur</button>
+<span id=“status” class=“badge”>Hazır</span>
+</div>
 
-# Node modules and dependency files
-/node_modules/
-/package-lock.json
-/yarn.lock
+<script>
+// Hafıza (localStorage)
+const Memory = {
+get lastCommand() { return localStorage.getItem(‘jarvis:lastCommand’) || ‘’; },
+set lastCommand(v) { localStorage.setItem(‘jarvis:lastCommand’, v); }
+};
 
-# Environment files
-/.env
+function appendLog(text) {
+  const c = document.getElementById('console');
+  const div = document.createElement('div');
+  div.className = 'log';
+  div.textContent = text;
+  c.appendChild(div);
+  c.scrollTop = c.scrollHeight;
+}
 
-# Angular CLI and build artefacts
-/.angular-cli.json
-/.ng/
+// Basit NLP (anahtar kelimelerle niyet)
+function analyzeNLP(text) {
+  const t = (text || '').toLowerCase();
+  if (t.includes('bildirim') || t.includes('bildirimler')) return { action:'notifications' };
+  if ((t.includes('medya') || t.includes('ses')) && t.includes('çal')) return { action:'mediaPlay' };
+  if (t.includes('kamera') && t.includes('aç')) return { action:'cameraOpen' };
+  if (t.includes('hava') || t.includes('hava durumu')) return { action:'weather' };
+  return { action:'unknown' };
+}
 
-# TypeScript cache
-*.tsbuildinfo
+// Yanıt üretici (basit)
+function handleCommand(nlpResult, inputText) {
+  Memory.lastCommand = inputText;
+  let reply = '';
+  switch(nlpResult.action) {
+    case 'notifications':
+      reply = 'Bildirimler açıldı. Şu anda bildirimleri yönetebilirim.';
+      break;
+    case 'mediaPlay':
+      reply = 'Medya çalma başlatıldı.';
+      break;
+    case 'cameraOpen':
+      reply = 'Kamerayı açmaya çalışıyorum (simülasyon).';
+      break;
+    case 'weather':
+      reply = 'Şu anki hava durumu: Güneşli (simülasyon).';
+      break;
+    default:
+      reply = 'Bunu anlayamadım. Lütfen başka bir komut dene.';
+  }
+  return { reply };
+}
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+// Sesli çıktı (TTS)
+function speak(text) {
+  if (!('speechSynthesis' in window)) {
+    appendLog('Tarayıcınız sesli yanıtı desteklemiyor.');
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'tr-TR';
+  window.speechSynthesis.speak(utterance);
+}
+
+// Başlatıcı ve dinleme akışı (basit)
+let recognizing = false;
+let recognition = null;
+
+function initSpeech() {
+  // Web Speech API (SpeechRecognition) için destek kontrolü
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    appendLog('Bu tarayıcı SpeechRecognition API’sini desteklemiyor.');
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.lang = 'tr-TR';
+
+  recognition.onstart = () => {
+    recognizing = true;
+    document.getElementById('status').textContent = 'Dinliyor...';
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnStop').disabled = false;
+  };
+
+  recognition.onend = () => {
+    recognizing = false;
+    document.getElementById('status').textContent = 'Hazır';
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStop').disabled = true;
+  };
+
+  recognition.onerror = (event) => {
+    appendLog('Hata: ' + event.error);
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = Array.from(event.results)
+      .map(r => r[0].
+
